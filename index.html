@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เครื่องคำนวณสินเชื่อลดต้นลดดอก</title>
+  <style>
+    :root {
+      --navy: #17345c;
+      --teal: #008c95;
+      --bg: #f3f7fb;
+      --line: #dce5ee;
+      --muted: #617287;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 28px 16px;
+      background: var(--bg);
+      color: #203047;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .container {
+      width: min(1050px, 100%);
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      color: var(--navy);
+      font-size: clamp(24px, 4vw, 34px);
+    }
+
+    .intro {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card {
+      margin-bottom: 20px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+      box-shadow: 0 5px 18px #17345c0a;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #34465e;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #bdcad8;
+      border-radius: 8px;
+      background: white;
+      color: #203047;
+      font: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid #008c9528;
+      border-color: var(--teal);
+    }
+
+    .hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--teal);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #00747c; }
+
+    .error {
+      display: none;
+      margin-top: 14px;
+      color: #b42318;
+      font-weight: 600;
+    }
+
+    .results { display: none; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      padding: 16px;
+      border-radius: 10px;
+      background: #f1f7f8;
+    }
+
+    .metric span {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric strong {
+      color: var(--navy);
+      font-size: clamp(17px, 2.5vw, 22px);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--navy);
+      font-size: 21px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+    }
+
+    th {
+      background: #f3f7fb;
+      color: #34465e;
+      font-weight: 700;
+    }
+
+    th:first-child, td:first-child { text-align: center; }
+
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>เครื่องคำนวณสินเชื่อลดต้นลดดอก</h1>
+    <p class="intro">
+      คำนวณค่างวดโดยคิดดอกเบี้ยจากเงินต้นคงเหลือในแต่ละเดือน
+      พร้อมดูตารางการชำระและยอดหนี้คงเหลือ
+    </p>
+
+    <section class="card">
+      <form id="calculator">
+        <div class="form-grid">
+          <div>
+            <label for="principal">ยอดเงินต้น / ราคาสินทรัพย์ (บาท)</label>
+            <input id="principal" type="number" min="0.01" step="0.01"
+                   value="100000" required />
+          </div>
+
+          <div>
+            <label for="downPayment">เงินดาวน์ (บาท)</label>
+            <input id="downPayment" type="number" min="0" step="0.01"
+                   value="0" required />
+            <div class="hint">เงินต้นที่นำไปคำนวณ = ยอดเงินต้น − เงินดาวน์</div>
+          </div>
+
+          <div>
+            <label for="rate">อัตราดอกเบี้ย (%)</label>
+            <input id="rate" type="number" min="0" step="0.0001"
+                   value="1" required />
+          </div>
+
+          <div>
+            <label for="ratePeriod">อัตราดอกเบี้ยที่กรอกเป็น</label>
+            <select id="ratePeriod">
+              <option value="monthly">ต่อเดือน</option>
+              <option value="annual">ต่อปี</option>
+            </select>
+            <div class="hint">กรณีเลือกต่อปี ระบบใช้อัตราต่อปี ÷ 12 เป็นอัตรารายเดือน</div>
+          </div>
+
+          <div>
+            <label for="months">จำนวนงวด (เดือน)</label>
+            <input id="months" type="number" min="1" step="1"
+                   value="60" required />
+          </div>
+        </div>
+
+        <button type="submit">คำนวณค่างวด</button>
+        <div id="error" class="error"></div>
+      </form>
+    </section>
+
+    <section id="results" class="results">
+      <div class="card">
+        <div class="summary">
+          <div class="metric">
+            <span>เงินต้นหลังหักดาวน์</span>
+            <strong id="financed"></strong>
+          </div>
+          <div class="metric">
+            <span>ค่างวดปกติต่อเดือน</span>
+            <strong id="payment"></strong>
+          </div>
+          <div class="metric">
+            <span>ดอกเบี้ยรวมโดยประมาณ</span>
+            <strong id="totalInterest"></strong>
+          </div>
+          <div class="metric">
+            <span>ยอดชำระรวมรวมเงินดาวน์</span>
+            <strong id="grandTotal"></strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>ตารางแยกค่างวด</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>งวด</th>
+                <th>ยอดก่อนชำระ</th>
+                <th>ดอกเบี้ย</th>
+                <th>ตัดเงินต้น</th>
+                <th>ยอดชำระ</th>
+                <th>ยอดคงเหลือ</th>
+              </tr>
+            </thead>
+            <tbody id="schedule"></tbody>
+          </table>
+        </div>
+        <p class="note">
+          หมายเหตุ: ระบบปัดเศษเป็น 2 ตำแหน่ง และปรับยอดงวดสุดท้ายให้ปิดเงินต้นพอดี
+          ผลจริงอาจต่างจากสถาบันการเงิน หากมีค่าธรรมเนียม วิธีนับวัน
+          หรือเงื่อนไขดอกเบี้ยอื่นในสัญญา
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("calculator");
+    const errorBox = document.getElementById("error");
+    const results = document.getElementById("results");
+
+    const money = value =>
+      new Intl.NumberFormat("th-TH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value) + " บาท";
+
+    const round2 = value => Math.round((value + Number.EPSILON) * 100) / 100;
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      errorBox.style.display = "none";
+      results.style.display = "none";
+
+      const assetPrice = Number(document.getElementById("principal").value);
+      const downPayment = Number(document.getElementById("downPayment").value);
+      const enteredRate = Number(document.getElementById("rate").value);
+      const months = Number(document.getElementById("months").value);
+      const ratePeriod = document.getElementById("ratePeriod").value;
+
+      if (
+        !Number.isFinite(assetPrice) || assetPrice <= 0 ||
+        !Number.isFinite(downPayment) || downPayment < 0 ||
+        downPayment >= assetPrice ||
+        !Number.isFinite(enteredRate) || enteredRate < 0 ||
+        !Number.isInteger(months) || months < 1
+      ) {
+        errorBox.textContent =
+          "กรุณาตรวจสอบข้อมูล: เงินดาวน์ต้องน้อยกว่ายอดเงินต้น และจำนวนงวดต้องเป็นจำนวนเต็มตั้งแต่ 1 เดือนขึ้นไป";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      const financed = round2(assetPrice - downPayment);
+      const monthlyRate = ratePeriod === "annual"
+        ? enteredRate / 100 / 12
+        : enteredRate / 100;
+
+      let regularPayment;
+
+      if (monthlyRate === 0) {
+        regularPayment = round2(financed / months);
+      } else {
+        const factor = Math.pow(1 + monthlyRate, months);
+        regularPayment = round2(
+          financed * monthlyRate * factor / (factor - 1)
+        );
+      }
+
+      let balance = financed;
+      let totalInterest = 0;
+      let totalPaid = 0;
+      const rows = [];
+
+      for (let month = 1; month <= months; month++) {
+        const openingBalance = balance;
+        const interest = round2(openingBalance * monthlyRate);
+        let installment = regularPayment;
+
+        // ปรับงวดสุดท้ายให้ชำระหนี้คงเหลือและดอกเบี้ยครบพอดี
+        if (month === months) {
+          installment = round2(openingBalance + interest);
+        }
+
+        let principalPaid = round2(installment - interest);
+        balance = round2(openingBalance - principalPaid);
+
+        if (Math.abs(balance) < 0.01) balance = 0;
+
+        totalInterest = round2(totalInterest + interest);
+        totalPaid = round2(totalPaid + installment);
+
+        rows.push(`
+          <tr>
+            <td>${month}</td>
+            <td>${money(openingBalance)}</td>
+            <td>${money(interest)}</td>
+            <td>${money(principalPaid)}</td>
+            <td>${money(installment)}</td>
+            <td>${money(balance)}</td>
+          </tr>
+        `);
+      }
+
+      document.getElementById("financed").textContent = money(financed);
+      document.getElementById("payment").textContent = money(regularPayment);
+      document.getElementById("totalInterest").textContent = money(totalInterest);
+      document.getElementById("grandTotal").textContent =
+        money(round2(totalPaid + downPayment));
+      document.getElementById("schedule").innerHTML = rows.join("");
+
+      results.style.display = "block";
+    });
+
+    form.requestSubmit();
+  </script>
+</body>
+</html>
